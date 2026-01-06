@@ -3,15 +3,15 @@ import React from 'react';
 import { StyleSheet, Text, View, useColorScheme } from 'react-native';
 
 const DAYS = ['Ma', 'Ti', 'Ke', 'To', 'Pe', 'La', 'Su'];
-const DATA = [40, 30, 85, 60, 45, 20, 10]; // Mock percentages based on visual
 
 interface WeeklyChartProps {
     completed: number;
     total: number;
     change: number; // e.g., +1
+    data: number[]; // Array of 7 numbers (0-100 placeholder or raw counts)
 }
 
-export function WeeklyChart({ completed, total, change }: WeeklyChartProps) {
+export function WeeklyChart({ completed, total, change, data }: WeeklyChartProps) {
     const colorScheme = useColorScheme();
     const isDark = colorScheme === 'dark';
     const colors = isDark ? StitchColors.dark : StitchColors.light;
@@ -33,23 +33,34 @@ export function WeeklyChart({ completed, total, change }: WeeklyChartProps) {
             {/* Chart */}
             <View style={styles.chartContainer}>
                 {DAYS.map((day, index) => {
-                    const height = `${DATA[index]}%` as const;
-                    const isActive = index >= 2 && index <= 4; // Mock active state for W, T, F
+                    // Normalize data for visualization if needed, or assume data is 0-100
+                    // For now, let's assume raw counts and cap at 100% simply or map 
+                    // a max value. Let's assume input is 0-100 relative height or calculate it.
+                    // Simple approach: max val in data -> 100%.
+                    const max = Math.max(...data, 1); // avoid /0
+                    const val = data[index] || 0;
+                    const percentage = Math.round((val / max) * 100);
+                    const height = `${Math.max(percentage, 10)}%` as const; // Min 10% for visibility
+
+                    const isToday = new Date().getDay() === (index + 1) % 7; // 0=Sun, 1=Mon... index 0=Mon
+                    const isActive = val > 0;
 
                     return (
                         <View key={index} style={styles.barColumn}>
-                            <View
-                                style={[
-                                    styles.bar,
-                                    {
-                                        height,
-                                        backgroundColor: isActive ? primaryColor : (isDark ? '#374151' : '#e5e7eb'),
-                                        shadowColor: isActive ? primaryColor : 'transparent',
-                                        shadowOpacity: isActive ? 0.3 : 0,
-                                        shadowRadius: 10,
-                                    }
-                                ]}
-                            />
+                            <View style={{ flex: 1, justifyContent: 'flex-end', width: '100%', alignItems: 'center' }}>
+                                <View
+                                    style={[
+                                        styles.bar,
+                                        {
+                                            height,
+                                            backgroundColor: isActive ? primaryColor : (isDark ? '#374151' : '#e5e7eb'),
+                                            shadowColor: isActive ? primaryColor : 'transparent',
+                                            shadowOpacity: isActive ? 0.3 : 0,
+                                            shadowRadius: 10,
+                                        }
+                                    ]}
+                                />
+                            </View>
                             <Text style={[
                                 styles.dayLabel,
                                 {

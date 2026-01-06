@@ -1,9 +1,10 @@
 import { WeeklyChart } from '@/components/WeeklyChart';
 import { WorkoutCard } from '@/components/WorkoutCard';
 import { StitchColors, StitchRadius, StitchSpacing, StitchTypography } from '@/constants/StitchTheme';
+import { getHistory, getUserStars, HistoryEntry } from '@/services/database';
 import { MaterialIcons } from '@expo/vector-icons';
-import { useRouter } from 'expo-router';
-import React from 'react';
+import { useFocusEffect, useRouter } from 'expo-router';
+import React, { useCallback, useState } from 'react';
 import { ScrollView, StyleSheet, Text, TouchableOpacity, useColorScheme, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -16,6 +17,81 @@ export default function TrainingLogScreen() {
     // Use specific primary for this screen
     const primaryColor = colors.primaryLog || colors.primary;
     const accentYellow = colors.accentYellowAlt || colors.accentYellow;
+
+    const [currentStars, setCurrentStars] = useState(0);
+    const [recentWorkouts, setRecentWorkouts] = useState<HistoryEntry[]>([]);
+    const [weeklyStats, setWeeklyStats] = useState({
+        completed: 0,
+        total: 10, // Hardcoded goal for now
+        change: 0,
+        chartData: [0, 0, 0, 0, 0, 0, 0]
+    });
+
+    useFocusEffect(
+        useCallback(() => {
+            loadDashboardData();
+        }, [])
+    );
+
+    const loadDashboardData = async () => {
+        try {
+            const [stars, history] = await Promise.all([
+                getUserStars(),
+                getHistory()
+            ]);
+            setCurrentStars(stars);
+            processHistory(history);
+        } catch (e) {
+            console.error(e);
+        }
+    };
+
+    const processHistory = (history: HistoryEntry[]) => {
+        // 1. Recent Workouts (Top 3 EARN events)
+        const recent = history.filter(h => h.type === 'EARN').slice(0, 3);
+        setRecentWorkouts(recent);
+
+        // 2. Weekly Stats
+        const now = new Date();
+        const startOfWeek = getStartOfWeek(now);
+        const startOfPrevWeek = new Date(startOfWeek);
+        startOfPrevWeek.setDate(startOfWeek.getDate() - 7);
+
+        let currentWeekCount = 0;
+        let prevWeekCount = 0;
+        const chartData = [0, 0, 0, 0, 0, 0, 0]; // Mon-Sun
+
+        history.forEach(entry => {
+            if (entry.type !== 'EARN') return;
+            const entryDate = new Date(entry.date);
+
+            if (entryDate >= startOfWeek) {
+                currentWeekCount++;
+                // Map day to 0-6 (Mon-Sun). getDay(): 0=Sun, 1=Mon...
+                let dayIndex = entryDate.getDay() - 1;
+                if (dayIndex < 0) dayIndex = 6; // Sunday is 6
+                chartData[dayIndex]++;
+            } else if (entryDate >= startOfPrevWeek && entryDate < startOfWeek) {
+                prevWeekCount++;
+            }
+        });
+
+        setWeeklyStats({
+            completed: currentWeekCount,
+            total: 10,
+            change: currentWeekCount - prevWeekCount,
+            chartData
+        });
+    };
+
+    const getStartOfWeek = (d: Date) => {
+        const date = new Date(d);
+        const day = date.getDay();
+        const diff = date.getDate() - day + (day === 0 ? -6 : 1); // adjust when day is sunday
+        date.setDate(diff);
+        date.setHours(0, 0, 0, 0);
+        return date;
+    };
 
     return (
         <>
@@ -31,72 +107,52 @@ export default function TrainingLogScreen() {
                                 <View style={styles.balanceInfo}>
                                     <Text style={styles.balanceLabel}>Ansaitut tähdet</Text>
                                     <View style={styles.balanceValueContainer}>
-                                        <Text style={styles.balanceValue}>900</Text>
+                                        <Text style={styles.balanceValue}>{currentStars}</Text>
                                         <MaterialIcons name="star" size={42} color={colors.starYellow} />
                                     </View>
-                                    <Text style={styles.balanceSubtext}>100 tähteä vielä pääpalkintoon</Text>
                                 </View>
-                                <TouchableOpacity
-                                    style={styles.redeemButton}
-                                    accessibilityRole="button"
-                                    accessibilityLabel="Redeem Rewards"
-                                >
-                                    <Text style={styles.redeemText}>Lunasta palkinto</Text>
-                                </TouchableOpacity>
                             </View>
                         </View>
 
                         {/* Weekly Goal Chart */}
                         <View style={styles.section}>
-                            <WeeklyChart completed={3} total={10} change={1} />
+                            <WeeklyChart
+                                completed={weeklyStats.completed}
+                                total={weeklyStats.total}
+                                change={weeklyStats.change}
+                                data={weeklyStats.chartData}
+                            />
                         </View>
 
                         {/* Recent Workouts */}
                         <View style={styles.listSection}>
                             <View style={[styles.sectionHeader, { paddingHorizontal: 4 }]}>
                                 <Text style={[styles.sectionTitle, { color: colors.text }]}>Tehdyt harjoitukset</Text>
-                                <TouchableOpacity>
-                                    <Text style={[styles.viewAll, { color: primaryColor }]}>Katso kaikki</Text>
+                                <TouchableOpacity onPress={() => router.push('/history')}>
+                                    <Text style={[styles.viewAll, { color: primaryColor }]}>Historia</Text>
                                 </TouchableOpacity>
                             </View>
 
                             <View style={[styles.cardList, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-                                <WorkoutCard
-                                    title="Kävely"
-                                    date="Today"
-                                    duration="45 mins"
-                                    stars={3}
-                                />
-                                <WorkoutCard
-                                    title="Gym Session"
-                                    date="Yesterday"
-                                    duration="60 mins"
-                                    stars={4}
-                                />
-                                <WorkoutCard
-                                    title="Swimming"
-                                    date="Mon, 14 Feb"
-                                    duration="30 mins"
-                                    stars={5}
-                                />
+                                {recentWorkouts.map((workout) => (
+                                    <WorkoutCard
+                                        key={workout.id}
+                                        title={workout.description.replace('Harjoitus: ', '')}
+                                        date={new Date(workout.date).toLocaleDateString()}
+                                        duration={`${workout.amount} tähteä`} // Reusing duration slot for stars context or modify card
+                                        stars={workout.amount}
+                                    />
+                                ))}
+                                {recentWorkouts.length === 0 && (
+                                    <Text style={{ padding: 16, textAlign: 'center', color: colors.textSecondary }}>
+                                        Ei viimeaikaista toimintaa.
+                                    </Text>
+                                )}
                             </View>
                         </View>
 
                         <View style={{ height: 100 }} />
                     </ScrollView>
-
-                    {/* Floating Action Button Container */}
-                    <View style={[styles.fabContainer, { backgroundColor: 'transparent' }]}>
-                        <TouchableOpacity
-                            activeOpacity={0.8}
-                            style={[styles.fab, { backgroundColor: primaryColor, shadowColor: primaryColor }]}
-                            accessibilityRole="button"
-                            accessibilityLabel="Log New Workout"
-                        >
-                            <Text style={styles.fabText}>Log New Workout</Text>
-                        </TouchableOpacity>
-                    </View>
-
                 </SafeAreaView>
             </View>
         </>

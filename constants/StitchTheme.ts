@@ -22,6 +22,7 @@ export const StitchColors = {
     blue: '#2563eb', // blue-600
     redLight: '#fee2e2', // red-100
     red: '#dc2626', // red-600
+    secondary: '#6b7280', // gray-500 for secondary buttons
   },
   dark: {
     primary: '#135bec',
@@ -46,6 +47,7 @@ export const StitchColors = {
     blue: '#60a5fa', // blue-400
     redLight: 'rgba(127, 29, 29, 0.3)', // red-900/30
     red: '#f87171', // red-400
+    secondary: '#9ca3af', // gray-400 for secondary buttons
   },
 };
 

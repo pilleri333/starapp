@@ -10,10 +10,11 @@ import { DarkTheme, DefaultTheme, ThemeProvider } from '@react-navigation/native
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import 'react-native-reanimated';
 
 import { useColorScheme } from '@/hooks/use-color-scheme';
+import { initDatabase } from '@/services/database';
 
 // Prevent the splash screen from auto-hiding before asset loading is complete.
 SplashScreen.preventAutoHideAsync();
@@ -34,15 +35,28 @@ export default function RootLayout() {
     'Lexend': Lexend_400Regular,
   });
 
+  const [dbReady, setDbReady] = useState(false);
+
   useEffect(() => {
-    if (loaded) {
+    initDatabase()
+      .then(() => setDbReady(true))
+      .catch((e) => {
+        console.error('DB Init Error:', e);
+        setDbReady(true); // Attempt to continue anyway or handle error
+      });
+  }, []);
+
+  useEffect(() => {
+    if (loaded && dbReady) {
       SplashScreen.hideAsync();
     }
-  }, [loaded]);
+  }, [loaded, dbReady]);
 
-  if (!loaded) {
+  if (!loaded || !dbReady) {
     return null;
   }
+
+
 
   return (
     <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>

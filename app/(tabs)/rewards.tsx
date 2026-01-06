@@ -1,10 +1,11 @@
 import { RewardCard } from '@/components/RewardCard';
 import { StitchColors, StitchRadius, StitchSpacing, StitchTypography } from '@/constants/StitchTheme';
+import { addHistoryEntry, addReward, deleteReward, getRewards, getUserStars, Reward, updateReward } from '@/services/database';
 import { MaterialIcons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Stack, useRouter } from 'expo-router';
-import React from 'react';
-import { ScrollView, StyleSheet, Text, TouchableOpacity, useColorScheme, View } from 'react-native';
+import { Stack, useFocusEffect, useRouter } from 'expo-router';
+import React, { useCallback, useState } from 'react';
+import { Alert, Modal, RefreshControl, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, useColorScheme, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 export default function RewardsScreen() {
@@ -12,13 +13,160 @@ export default function RewardsScreen() {
     const colorScheme = useColorScheme();
     const isDark = colorScheme === 'dark';
     const colors = isDark ? StitchColors.dark : StitchColors.light;
+    const [rewards, setRewards] = useState<Reward[]>([]);
+    const [currentStars, setCurrentStars] = useState(0);
+    const [modalVisible, setModalVisible] = useState(false);
+    const [editingReward, setEditingReward] = useState<Reward | null>(null);
+    const [refreshing, setRefreshing] = useState(false);
+
+    // Form state
+    const [newName, setNewName] = useState('');
+    const [newCost, setNewCost] = useState('');
+
+    useFocusEffect(
+        useCallback(() => {
+            loadData();
+        }, [])
+    );
+
+    const loadData = async () => {
+        try {
+            const [rewardsData, starsData] = await Promise.all([
+                getRewards(),
+                getUserStars()
+            ]);
+            setRewards(rewardsData);
+            setCurrentStars(starsData);
+        } catch (e) {
+            console.error(e);
+        }
+    };
+
+    const onRefresh = useCallback(async () => {
+        setRefreshing(true);
+        await loadData();
+        setRefreshing(false);
+    }, []);
+
+    const openModal = (reward?: Reward) => {
+        if (reward) {
+            setEditingReward(reward);
+            setNewName(reward.name);
+            setNewCost(reward.cost.toString());
+        } else {
+            setEditingReward(null);
+            setNewName('');
+            setNewCost('');
+        }
+        setModalVisible(true);
+    };
+
+    const handleSaveReward = async () => {
+        if (!newName || !newCost) {
+            Alert.alert('Virhe', 'Täytä kaikki kentät');
+            return;
+        }
+        try {
+            if (editingReward) {
+                await updateReward(editingReward.id, newName, parseInt(newCost));
+            } else {
+                await addReward(newName, parseInt(newCost));
+            }
+            setModalVisible(false);
+            setNewName('');
+            setNewCost('');
+            loadData();
+        } catch (e) {
+            console.error(e);
+            Alert.alert('Virhe', 'Tallennus epäonnistui');
+        }
+    };
+
+    const handleRedeem = (reward: Reward) => {
+        if (currentStars < reward.cost) {
+            Alert.alert('Ei tarpeeksi tähtiä', `Tarvitset ${reward.cost} tähteä (sinulla ${currentStars}).`);
+            return;
+        }
+        Alert.alert(
+            'Lunasta palkinto',
+            `Lunastetaanko ${reward.name} (-${reward.cost} tähteä)?`,
+            [
+                { text: 'Peruuta', style: 'cancel' },
+                {
+                    text: 'Lunasta',
+                    onPress: async () => {
+                        try {
+                            await addHistoryEntry({
+                                date: new Date().toISOString(),
+                                type: 'SPEND',
+                                item_id: reward.id,
+                                amount: reward.cost,
+                                description: `Palkinto: ${reward.name}`
+                            });
+                            Alert.alert('Nauti!', `${reward.name} lunastettu.`);
+                            loadData(); // Refresh stars
+                        } catch (e) {
+                            console.error(e);
+                            Alert.alert('Virhe', 'Lunastus epäonnistui');
+                        }
+                    }
+                }
+            ]
+        );
+    };
+
+    const handleLongPress = (reward: Reward) => {
+        Alert.alert(
+            'Muokkaa palkintoa',
+            'Valitse toiminto',
+            [
+                { text: 'Peruuta', style: 'cancel' },
+                {
+                    text: 'Muokkaa',
+                    onPress: () => openModal(reward)
+                },
+                {
+                    text: 'Poista',
+                    style: 'destructive',
+                    onPress: () => handleDelete(reward)
+                }
+            ]
+        );
+    };
+
+    const handleDelete = (reward: Reward) => {
+        Alert.alert(
+            'Poista palkinto',
+            `Poistetaanko ${reward.name}?`,
+            [
+                { text: 'Peruuta', style: 'cancel' },
+                {
+                    text: 'Poista',
+                    style: 'destructive',
+                    onPress: async () => {
+                        try {
+                            await deleteReward(reward.id);
+                            loadData();
+                        } catch (e) {
+                            console.error(e);
+                        }
+                    }
+                }
+            ]
+        );
+    };
 
     return (
         <>
             <Stack.Screen options={{ headerShown: false }} />
             <View style={[styles.container, { backgroundColor: colors.background }]}>
                 <SafeAreaView style={{ flex: 1 }}>
-                    <ScrollView contentContainerStyle={styles.scrollContent}>
+                    <ScrollView
+                        contentContainerStyle={styles.scrollContent}
+                        refreshControl={
+                            <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} />
+                        }
+                    >
                         {/* Summary Card */}
                         <LinearGradient
                             colors={['#135bec', '#4a82f6']}
@@ -29,7 +177,7 @@ export default function RewardsScreen() {
                             <View style={styles.summaryContent}>
                                 <Text style={styles.summaryLabel}>Käytettävissä olevat tähdet</Text>
                                 <View style={styles.starsRow}>
-                                    <Text style={styles.starCount}>124</Text>
+                                    <Text style={styles.starCount}>{currentStars}</Text>
                                     <MaterialIcons name="star" size={32} color={colors.starYellow} />
                                 </View>
                             </View>
@@ -49,43 +197,21 @@ export default function RewardsScreen() {
 
                         {/* Rewards List */}
                         <View style={styles.listContainer}>
-                            <RewardCard
-                                title="Sipsipussi pieni"
-                                subtitle="Lisätty 2 pv sitten"
-                                stars={4}
-                                theme="orange"
-                            />
-                            <RewardCard
-                                title="Jäätelö"
-                                subtitle="Puoli litraa"
-                                stars={4}
-                                theme="purple"
-                            />
-                            <RewardCard
-                                title="Muffinssi"
-                                subtitle="2 kpl"
-                                stars={1}
-                                theme="orange"
-                            />
-                            <RewardCard
-                                title="Keksipaketti"
-                                subtitle="Puoliksi"
-                                stars={2}
-                                theme="purple"
-                            />
-                            <RewardCard
-                                title="Possupuusti"
-                                subtitle="Laaman tuoma"
-                                stars={1}
-                                theme="blue"
-                            />
-                            <RewardCard
-                                title="Viinapäiväsetti"
-                                subtitle="Lunastettu eilen"
-                                stars={17}
-                                theme="red"
-                                isRedeemed={true}
-                            />
+                            {rewards.map((reward) => (
+                                <RewardCard
+                                    key={reward.id}
+                                    title={reward.name}
+                                    stars={reward.cost}
+                                    theme="blue" // Default theme, could be randomized or stored
+                                    onPress={() => handleRedeem(reward)}
+                                    onLongPress={() => handleLongPress(reward)}
+                                />
+                            ))}
+                            {rewards.length === 0 && (
+                                <Text style={{ color: colors.textSecondary, textAlign: 'center', marginTop: 20 }}>
+                                    Ei palkintoja. Lisää ensimmäinen!
+                                </Text>
+                            )}
                         </View>
 
                         <View style={{ height: 100 }} />
@@ -97,6 +223,7 @@ export default function RewardsScreen() {
                             activeOpacity={0.8}
                             accessibilityRole="button"
                             accessibilityLabel="Lisää uusi palkinto"
+                            onPress={() => openModal()}
                             style={styles.fab}
                         >
                             <MaterialIcons name="add" size={24} color="#ffffff" />
@@ -105,6 +232,51 @@ export default function RewardsScreen() {
                     </View>
 
                 </SafeAreaView>
+
+                <Modal
+                    animationType="slide"
+                    transparent={true}
+                    visible={modalVisible}
+                    onRequestClose={() => setModalVisible(false)}
+                >
+                    <View style={styles.modalOverlay}>
+                        <View style={[styles.modalView, { backgroundColor: colors.surface }]}>
+                            <Text style={[styles.modalTitle, { color: colors.text }]}>{editingReward ? 'Muokkaa palkintoa' : 'Uusi palkinto'}</Text>
+
+                            <TextInput
+                                style={[styles.input, { color: colors.text, borderColor: colors.border, backgroundColor: colors.background }]}
+                                placeholder="Nimi (esim. Jäätelö)"
+                                placeholderTextColor={colors.textSecondary}
+                                value={newName}
+                                onChangeText={setNewName}
+                            />
+
+                            <TextInput
+                                style={[styles.input, { color: colors.text, borderColor: colors.border, backgroundColor: colors.background }]}
+                                placeholder="Hinta (tähtiä)"
+                                placeholderTextColor={colors.textSecondary}
+                                value={newCost}
+                                onChangeText={setNewCost}
+                                keyboardType="numeric"
+                            />
+
+                            <View style={styles.modalButtons}>
+                                <TouchableOpacity
+                                    style={[styles.modalButton, { backgroundColor: colors.secondary }]}
+                                    onPress={() => setModalVisible(false)}
+                                >
+                                    <Text style={styles.modalButtonText}>Peruuta</Text>
+                                </TouchableOpacity>
+                                <TouchableOpacity
+                                    style={[styles.modalButton, { backgroundColor: colors.primary }]}
+                                    onPress={handleSaveReward}
+                                >
+                                    <Text style={styles.modalButtonText}>Tallenna</Text>
+                                </TouchableOpacity>
+                            </View>
+                        </View>
+                    </View>
+                </Modal>
             </View>
         </>
     );
@@ -229,5 +401,57 @@ const styles = StyleSheet.create({
         fontFamily: StitchTypography.fontFamily,
         fontSize: StitchTypography.sizes.base,
         fontWeight: '700',
+    },
+    modalOverlay: {
+        flex: 1,
+        justifyContent: 'center',
+        alignItems: 'center',
+        backgroundColor: 'rgba(0,0,0,0.5)',
+    },
+    modalView: {
+        width: '90%',
+        borderRadius: StitchRadius.lg,
+        padding: StitchSpacing.xl,
+        shadowColor: '#000',
+        shadowOffset: {
+            width: 0,
+            height: 2,
+        },
+        shadowOpacity: 0.25,
+        shadowRadius: 4,
+        elevation: 5,
+    },
+    modalTitle: {
+        fontSize: StitchTypography.sizes.xl,
+        fontWeight: 'bold',
+        marginBottom: 15,
+        textAlign: 'center',
+        fontFamily: StitchTypography.fontFamily,
+    },
+    input: {
+        height: 50,
+        borderWidth: 1,
+        borderRadius: StitchRadius.md,
+        paddingHorizontal: 10,
+        marginBottom: 15,
+        fontFamily: StitchTypography.fontFamily,
+    },
+    modalButtons: {
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        gap: 10,
+    },
+    modalButton: {
+        flex: 1,
+        borderRadius: StitchRadius.md,
+        padding: 10,
+        elevation: 2,
+        alignItems: 'center',
+    },
+    modalButtonText: {
+        color: 'white',
+        fontWeight: 'bold',
+        textAlign: 'center',
+        fontFamily: StitchTypography.fontFamily,
     },
 });

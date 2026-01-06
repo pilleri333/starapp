@@ -7,20 +7,20 @@ export type RewardTheme = 'orange' | 'purple' | 'blue' | 'red';
 
 interface RewardCardProps {
     title: string;
-    subtitle: string;
     stars: number;
     theme: RewardTheme;
     isRedeemed?: boolean;
     onPress?: () => void;
+    onLongPress?: () => void;
 }
 
 export function RewardCard({
     title,
-    subtitle,
     stars,
     theme,
     isRedeemed,
     onPress,
+    onLongPress,
 }: RewardCardProps) {
     const colorScheme = useColorScheme();
     const isDark = colorScheme === 'dark';
@@ -39,8 +39,9 @@ export function RewardCard({
         <TouchableOpacity
             activeOpacity={0.9}
             onPress={onPress}
+            onLongPress={onLongPress}
             accessibilityRole="button"
-            accessibilityLabel={`${title}, ${subtitle}, ${stars} stars`}
+            accessibilityLabel={`${title}, ${stars} stars`}
             accessibilityState={{ disabled: isRedeemed }}
             style={[
                 styles.container,
@@ -63,7 +64,6 @@ export function RewardCard({
                     >
                         {title}
                     </Text>
-                    <Text style={[styles.subtitle, { color: colors.textSecondary }]}>{subtitle}</Text>
                 </View>
             </View>
 
