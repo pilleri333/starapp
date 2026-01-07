@@ -190,9 +190,6 @@ export default function RewardsScreen() {
                         {/* List Header */}
                         <View style={styles.listHeader}>
                             <Text style={[styles.listTitle, { color: colors.text }]}>Lunasta herkkuja</Text>
-                            <TouchableOpacity>
-                                <Text style={[styles.editButton, { color: colors.primary }]}>Muokkaa</Text>
-                            </TouchableOpacity>
                         </View>
 
                         {/* Rewards List */}
@@ -364,11 +361,6 @@ const styles = StyleSheet.create({
         fontFamily: StitchTypography.fontFamily,
         fontSize: StitchTypography.sizes.base,
         fontWeight: '700',
-    },
-    editButton: {
-        fontFamily: StitchTypography.fontFamily,
-        fontSize: StitchTypography.sizes.sm,
-        fontWeight: '500',
     },
     listContainer: {
         gap: 0, // Using marginBottom on Card instead

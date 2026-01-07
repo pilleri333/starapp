@@ -4,7 +4,7 @@ import { addExercise, addHistoryEntry, deleteExercise, Exercise, getExercises, u
 import { MaterialIcons } from '@expo/vector-icons';
 import { Stack, useFocusEffect, useRouter } from 'expo-router';
 import React, { useCallback, useState } from 'react';
-import { Alert, Modal, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, useColorScheme, View } from 'react-native';
+import { Alert, Modal, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, useColorScheme, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 export default function ExercisesScreen() {
@@ -207,7 +207,7 @@ export default function ExercisesScreen() {
                             accessibilityLabel="Lisää uusi harjoitus"
                             onPress={() => openModal()}
                         >
-                            <MaterialIcons name="add-circle" size={24} color="#ffffff" />
+                            <MaterialIcons name="add" size={24} color="#ffffff" />
                             <Text style={styles.fabText}>Lisää uusi harjoitus</Text>
                         </TouchableOpacity>
                     </View>
@@ -324,34 +324,31 @@ const styles = StyleSheet.create({
     },
     fabContainer: {
         position: 'absolute',
-        bottom: 0,
+        bottom: 24,
         left: 0,
         right: 0,
-        padding: StitchSpacing.lg,
-        paddingBottom: Platform.OS === 'ios' ? 0 : StitchSpacing.lg, // SafeAreaView handles ios padding
         alignItems: 'center',
         justifyContent: 'center',
-        // In a real app, use LinearGradient here for the fade up
+        pointerEvents: 'box-none',
     },
     fab: {
+        backgroundColor: StitchColors.light.primary, // always blue primary for FAB
         flexDirection: 'row',
         alignItems: 'center',
-        justifyContent: 'center',
+        gap: 8,
         height: 56,
-        borderRadius: StitchRadius.lg,
-        paddingHorizontal: StitchSpacing.xxxl,
-        width: '100%',
-        maxWidth: 380,
+        borderRadius: StitchRadius.full,
+        paddingHorizontal: 32,
+        shadowColor: StitchColors.light.primary,
         shadowOffset: { width: 0, height: 4 },
         shadowOpacity: 0.3,
         shadowRadius: 8,
-        elevation: 8,
-        gap: 8,
+        elevation: 6,
     },
     fabText: {
         color: '#ffffff',
         fontFamily: StitchTypography.fontFamily,
-        fontSize: StitchTypography.sizes.lg,
+        fontSize: StitchTypography.sizes.base,
         fontWeight: '700',
     },
     modalOverlay: {
