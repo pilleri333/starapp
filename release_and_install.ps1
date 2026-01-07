@@ -44,9 +44,6 @@ if (-not (Test-Path $AdbPath)) {
     $AdbPath = "adb"
 }
 
-Write-Host "Uninstalling existing app..."
-& $AdbPath uninstall com.anonymous.starapp
-
 Write-Host "Installing APK from $ApkPath using $AdbPath..."
 & $AdbPath install -r $ApkPath
 
