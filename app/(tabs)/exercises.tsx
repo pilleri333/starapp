@@ -1,6 +1,6 @@
 import { ExerciseCard } from '@/components/ExerciseCard';
 import { StitchColors, StitchRadius, StitchSpacing, StitchTypography } from '@/constants/StitchTheme';
-import { addExercise, addHistoryEntry, deleteExercise, Exercise, getExercises } from '@/services/database';
+import { addExercise, addHistoryEntry, deleteExercise, Exercise, getExercises, updateExercise } from '@/services/database';
 import { MaterialIcons } from '@expo/vector-icons';
 import { Stack, useFocusEffect, useRouter } from 'expo-router';
 import React, { useCallback, useState } from 'react';
@@ -61,11 +61,16 @@ export default function ExercisesScreen() {
                 Alert.alert('Virhe', 'Tarkista kesto');
                 return;
             }
-            await addExercise(newExName, durationMinutes * 60, parseInt(newExStars));
+            if (editingEx) {
+                await updateExercise(editingEx.id, newExName, durationMinutes * 60, parseInt(newExStars));
+            } else {
+                await addExercise(newExName, durationMinutes * 60, parseInt(newExStars));
+            }
             setModalVisible(false);
             setNewExName('');
             setNewExDuration('');
             setNewExStars('');
+            setEditingEx(null);
             loadExercises();
         } catch (e) {
             console.error(e);
@@ -176,7 +181,6 @@ export default function ExercisesScreen() {
                                     title={ex.name}
                                     tag="Liikunta"
                                     requirement={formatDuration(ex.duration_seconds)}
-                                    stars={ex.stars_per_duration}
                                     stars={ex.stars_per_duration}
                                     onPress={() => handleComplete(ex)}
                                     onLongPress={() => handleLongPress(ex)}
