@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "skills": {
+    "reviewing-skills": {
+      "source": "jkeskikangas/skills",
+      "sourceType": "github",
+      "skillPath": "skills/reviewing-skills/SKILL.md",
+      "computedHash": "df59073dcb459eb34fec6dc7d23f2893f2e3c7487ebfb5bf2aaa09840f1ff5ec"
+    },
+    "writing-agents-md": {
+      "source": "jkeskikangas/skills",
+      "sourceType": "github",
+      "skillPath": "skills/writing-agents-md/SKILL.md",
+      "computedHash": "9c63bffcda3df8d188d934472d104b72ab91efde15e18f98e7dc7fb8f7258935"
+    },
+    "writing-skills": {
+      "source": "jkeskikangas/skills",
+      "sourceType": "github",
+      "skillPath": "skills/writing-skills/SKILL.md",
+      "computedHash": "c2bde8a28ae6c58181f4e6268c0efbf00a99c1d3c66b1297d72c988a56035b5e"
+    }
+  }
+}
