@@ -1,15 +1,15 @@
 import { RewardCard } from '@/components/RewardCard';
 import { StitchColors, StitchRadius, StitchSpacing, StitchTypography } from '@/constants/StitchTheme';
 import { addHistoryEntry, addReward, deleteReward, getRewards, getUserStars, Reward, updateReward } from '@/services/database';
+import DateTimePicker, { DateTimePickerEvent } from '@react-native-community/datetimepicker';
 import { MaterialIcons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Stack, useFocusEffect, useRouter } from 'expo-router';
+import { Stack, useFocusEffect } from 'expo-router';
 import React, { useCallback, useState } from 'react';
-import { Alert, Modal, RefreshControl, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, useColorScheme, View } from 'react-native';
+import { Alert, Modal, Platform, RefreshControl, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, useColorScheme, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 export default function RewardsScreen() {
-    const router = useRouter();
     const colorScheme = useColorScheme();
     const isDark = colorScheme === 'dark';
     const colors = isDark ? StitchColors.dark : StitchColors.light;
@@ -18,6 +18,10 @@ export default function RewardsScreen() {
     const [modalVisible, setModalVisible] = useState(false);
     const [editingReward, setEditingReward] = useState<Reward | null>(null);
     const [refreshing, setRefreshing] = useState(false);
+    const [redeemModalVisible, setRedeemModalVisible] = useState(false);
+    const [selectedReward, setSelectedReward] = useState<Reward | null>(null);
+    const [redeemDateTime, setRedeemDateTime] = useState(new Date());
+    const [redeemPickerMode, setRedeemPickerMode] = useState<'date' | 'time' | null>(null);
 
     // Form state
     const [newName, setNewName] = useState('');
@@ -82,37 +86,75 @@ export default function RewardsScreen() {
         }
     };
 
-    const handleRedeem = (reward: Reward) => {
+    const formatRedeemDate = (date: Date) => {
+        return date.toLocaleDateString();
+    };
+
+    const formatRedeemTime = (date: Date) => {
+        return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    };
+
+    const openRedeemModal = (reward: Reward) => {
         if (currentStars < reward.cost) {
             Alert.alert('Ei tarpeeksi tähtiä', `Tarvitset ${reward.cost} tähteä (sinulla ${currentStars}).`);
             return;
         }
-        Alert.alert(
-            'Lunasta palkinto',
-            `Lunastetaanko ${reward.name} (-${reward.cost} tähteä)?`,
-            [
-                { text: 'Peruuta', style: 'cancel' },
-                {
-                    text: 'Lunasta',
-                    onPress: async () => {
-                        try {
-                            await addHistoryEntry({
-                                date: new Date().toISOString(),
-                                type: 'SPEND',
-                                item_id: reward.id,
-                                amount: reward.cost,
-                                description: `Palkinto: ${reward.name}`
-                            });
-                            Alert.alert('Nauti!', `${reward.name} lunastettu.`);
-                            loadData(); // Refresh stars
-                        } catch (e) {
-                            console.error(e);
-                            Alert.alert('Virhe', 'Lunastus epäonnistui');
-                        }
-                    }
-                }
-            ]
-        );
+
+        setSelectedReward(reward);
+        setRedeemDateTime(new Date());
+        setRedeemPickerMode(null);
+        setRedeemModalVisible(true);
+    };
+
+    const closeRedeemModal = () => {
+        setRedeemModalVisible(false);
+        setSelectedReward(null);
+        setRedeemPickerMode(null);
+    };
+
+    const handleRedeemDateTimeChange = (
+        mode: 'date' | 'time',
+        event: DateTimePickerEvent,
+        selectedDate?: Date
+    ) => {
+        if (Platform.OS === 'android') {
+            setRedeemPickerMode(null);
+        }
+        if (event.type === 'dismissed' || !selectedDate) {
+            return;
+        }
+
+        setRedeemDateTime((current) => {
+            const next = new Date(current);
+            if (mode === 'date') {
+                next.setFullYear(selectedDate.getFullYear(), selectedDate.getMonth(), selectedDate.getDate());
+            } else {
+                next.setHours(selectedDate.getHours(), selectedDate.getMinutes(), 0, 0);
+            }
+            return next;
+        });
+    };
+
+    const handleSaveRedeem = async () => {
+        if (!selectedReward) {
+            return;
+        }
+
+        try {
+            await addHistoryEntry({
+                date: redeemDateTime.toISOString(),
+                type: 'SPEND',
+                item_id: selectedReward.id,
+                amount: selectedReward.cost,
+                description: `Palkinto: ${selectedReward.name}`
+            });
+            closeRedeemModal();
+            Alert.alert('Nauti!', `${selectedReward.name} lunastettu.`);
+            loadData();
+        } catch (e) {
+            console.error(e);
+            Alert.alert('Virhe', 'Lunastus epäonnistui');
+        }
     };
 
     const handleLongPress = (reward: Reward) => {
@@ -200,7 +242,7 @@ export default function RewardsScreen() {
                                     title={reward.name}
                                     stars={reward.cost}
                                     theme="blue" // Default theme, could be randomized or stored
-                                    onPress={() => handleRedeem(reward)}
+                                    onPress={() => openRedeemModal(reward)}
                                     onLongPress={() => handleLongPress(reward)}
                                 />
                             ))}
@@ -269,6 +311,80 @@ export default function RewardsScreen() {
                                     onPress={handleSaveReward}
                                 >
                                     <Text style={styles.modalButtonText}>Tallenna</Text>
+                                </TouchableOpacity>
+                            </View>
+                        </View>
+                    </View>
+                </Modal>
+
+                <Modal
+                    animationType="slide"
+                    transparent={true}
+                    visible={redeemModalVisible}
+                    onRequestClose={closeRedeemModal}
+                >
+                    <View style={styles.modalOverlay}>
+                        <View style={[styles.modalView, { backgroundColor: colors.surface }]}>
+                            <Text style={[styles.modalTitle, { color: colors.text }]}>Lunasta palkinto</Text>
+
+                            {selectedReward && (
+                                <View style={styles.redeemSummary}>
+                                    <Text style={[styles.redeemName, { color: colors.text }]}>{selectedReward.name}</Text>
+                                    <View style={[styles.redeemStars, { backgroundColor: isDark ? '#252b3b' : '#f0f2f4' }]}>
+                                        <Text style={[styles.redeemStarsText, { color: colors.text }]}>-{selectedReward.cost}</Text>
+                                        <MaterialIcons name="star" size={18} color={colors.accentYellow} />
+                                    </View>
+                                </View>
+                            )}
+
+                            <Text style={[styles.inputLabel, { color: colors.text }]}>Päivä</Text>
+                            <TouchableOpacity
+                                style={[styles.dateTimePickerButton, { borderColor: colors.border, backgroundColor: colors.background }]}
+                                accessibilityRole="button"
+                                accessibilityLabel="Valitse lunastuksen päivä"
+                                onPress={() => setRedeemPickerMode('date')}
+                            >
+                                <MaterialIcons name="event" size={22} color={colors.textSecondary} />
+                                <Text style={[styles.dateTimePickerText, { color: colors.text }]}>
+                                    {formatRedeemDate(redeemDateTime)}
+                                </Text>
+                            </TouchableOpacity>
+
+                            <Text style={[styles.inputLabel, { color: colors.text }]}>Aika</Text>
+                            <TouchableOpacity
+                                style={[styles.dateTimePickerButton, { borderColor: colors.border, backgroundColor: colors.background }]}
+                                accessibilityRole="button"
+                                accessibilityLabel="Valitse lunastuksen aika"
+                                onPress={() => setRedeemPickerMode('time')}
+                            >
+                                <MaterialIcons name="schedule" size={22} color={colors.textSecondary} />
+                                <Text style={[styles.dateTimePickerText, { color: colors.text }]}>
+                                    {formatRedeemTime(redeemDateTime)}
+                                </Text>
+                            </TouchableOpacity>
+
+                            {redeemPickerMode && (
+                                <DateTimePicker
+                                    value={redeemDateTime}
+                                    mode={redeemPickerMode}
+                                    display={Platform.OS === 'ios' ? 'spinner' : 'default'}
+                                    is24Hour={true}
+                                    onChange={(event, selectedDate) => handleRedeemDateTimeChange(redeemPickerMode, event, selectedDate)}
+                                />
+                            )}
+
+                            <View style={styles.modalButtons}>
+                                <TouchableOpacity
+                                    style={[styles.modalButton, { backgroundColor: colors.secondary }]}
+                                    onPress={closeRedeemModal}
+                                >
+                                    <Text style={styles.modalButtonText}>Peruuta</Text>
+                                </TouchableOpacity>
+                                <TouchableOpacity
+                                    style={[styles.modalButton, { backgroundColor: colors.primary }]}
+                                    onPress={handleSaveRedeem}
+                                >
+                                    <Text style={styles.modalButtonText}>Lunasta</Text>
                                 </TouchableOpacity>
                             </View>
                         </View>
@@ -427,6 +543,53 @@ const styles = StyleSheet.create({
         paddingHorizontal: 10,
         marginBottom: 15,
         fontFamily: StitchTypography.fontFamily,
+    },
+    inputLabel: {
+        fontFamily: StitchTypography.fontFamily,
+        fontSize: StitchTypography.sizes.sm,
+        fontWeight: '700',
+        marginBottom: 8,
+    },
+    dateTimePickerButton: {
+        height: 50,
+        borderWidth: 1,
+        borderRadius: StitchRadius.md,
+        paddingHorizontal: 12,
+        marginBottom: 15,
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 8,
+    },
+    dateTimePickerText: {
+        flex: 1,
+        fontFamily: StitchTypography.fontFamily,
+        fontSize: StitchTypography.sizes.base,
+    },
+    redeemSummary: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        gap: 12,
+        marginBottom: 18,
+    },
+    redeemName: {
+        flex: 1,
+        fontFamily: StitchTypography.fontFamily,
+        fontSize: StitchTypography.sizes.lg,
+        fontWeight: '700',
+    },
+    redeemStars: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 4,
+        borderRadius: StitchRadius.full,
+        paddingHorizontal: 12,
+        paddingVertical: 6,
+    },
+    redeemStarsText: {
+        fontFamily: StitchTypography.fontFamily,
+        fontSize: StitchTypography.sizes.sm,
+        fontWeight: '700',
     },
     modalButtons: {
         flexDirection: 'row',
