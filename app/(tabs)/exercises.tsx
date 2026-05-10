@@ -1,14 +1,14 @@
 import { ExerciseCard } from '@/components/ExerciseCard';
 import { StitchColors, StitchRadius, StitchSpacing, StitchTypography } from '@/constants/StitchTheme';
 import { addExercise, addHistoryEntry, deleteExercise, Exercise, getExercises, updateExercise } from '@/services/database';
+import DateTimePicker, { DateTimePickerEvent } from '@react-native-community/datetimepicker';
 import { MaterialIcons } from '@expo/vector-icons';
-import { Stack, useFocusEffect, useRouter } from 'expo-router';
+import { Stack, useFocusEffect } from 'expo-router';
 import React, { useCallback, useState } from 'react';
-import { Alert, Modal, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, useColorScheme, View } from 'react-native';
+import { Alert, Modal, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, useColorScheme, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 export default function ExercisesScreen() {
-    const router = useRouter();
     const colorScheme = useColorScheme();
     const isDark = colorScheme === 'dark';
     const colors = isDark ? StitchColors.dark : StitchColors.light;
@@ -18,6 +18,10 @@ export default function ExercisesScreen() {
     const [newExName, setNewExName] = useState('');
     const [newExDuration, setNewExDuration] = useState('');
     const [newExStars, setNewExStars] = useState('');
+    const [completionModalVisible, setCompletionModalVisible] = useState(false);
+    const [selectedExercise, setSelectedExercise] = useState<Exercise | null>(null);
+    const [completionDateTime, setCompletionDateTime] = useState(new Date());
+    const [completionPickerMode, setCompletionPickerMode] = useState<'date' | 'time' | null>(null);
 
     useFocusEffect(
         useCallback(() => {
@@ -78,32 +82,69 @@ export default function ExercisesScreen() {
         }
     };
 
-    const handleComplete = (ex: Exercise) => {
-        Alert.alert(
-            'Suorita harjoitus',
-            `Kirjataanko ${ex.name} (+${ex.stars_per_duration} tähteä)?`,
-            [
-                { text: 'Peruuta', style: 'cancel' },
-                {
-                    text: 'Kirjaa',
-                    onPress: async () => {
-                        try {
-                            await addHistoryEntry({
-                                date: new Date().toISOString(),
-                                type: 'EARN',
-                                item_id: ex.id,
-                                amount: ex.stars_per_duration,
-                                description: `Harjoitus: ${ex.name}`
-                            });
-                            Alert.alert('Hienoa!', `Ansaitsit ${ex.stars_per_duration} tähteä!`);
-                        } catch (e) {
-                            console.error(e);
-                            Alert.alert('Virhe', 'Kirjaus epäonnistui');
-                        }
-                    }
-                }
-            ]
-        );
+    const formatCompletionTime = (date: Date) => {
+        return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    };
+
+    const formatCompletionDate = (date: Date) => {
+        return date.toLocaleDateString();
+    };
+
+    const openCompletionModal = (ex: Exercise) => {
+        setSelectedExercise(ex);
+        setCompletionDateTime(new Date());
+        setCompletionPickerMode(null);
+        setCompletionModalVisible(true);
+    };
+
+    const closeCompletionModal = () => {
+        setCompletionModalVisible(false);
+        setSelectedExercise(null);
+        setCompletionPickerMode(null);
+    };
+
+    const handleCompletionDateTimeChange = (
+        mode: 'date' | 'time',
+        event: DateTimePickerEvent,
+        selectedDate?: Date
+    ) => {
+        if (Platform.OS === 'android') {
+            setCompletionPickerMode(null);
+        }
+        if (event.type === 'dismissed' || !selectedDate) {
+            return;
+        }
+
+        setCompletionDateTime((current) => {
+            const next = new Date(current);
+            if (mode === 'date') {
+                next.setFullYear(selectedDate.getFullYear(), selectedDate.getMonth(), selectedDate.getDate());
+            } else {
+                next.setHours(selectedDate.getHours(), selectedDate.getMinutes(), 0, 0);
+            }
+            return next;
+        });
+    };
+
+    const handleSaveCompletion = async () => {
+        if (!selectedExercise) {
+            return;
+        }
+
+        try {
+            await addHistoryEntry({
+                date: completionDateTime.toISOString(),
+                type: 'EARN',
+                item_id: selectedExercise.id,
+                amount: selectedExercise.stars_per_duration,
+                description: `Harjoitus: ${selectedExercise.name}`
+            });
+            closeCompletionModal();
+            Alert.alert('Hienoa!', `Ansaitsit ${selectedExercise.stars_per_duration} tähteä!`);
+        } catch (e) {
+            console.error(e);
+            Alert.alert('Virhe', 'Kirjaus epäonnistui');
+        }
     };
 
     const handleLongPress = (ex: Exercise) => {
@@ -182,7 +223,7 @@ export default function ExercisesScreen() {
                                     tag="Liikunta"
                                     requirement={formatDuration(ex.duration_seconds)}
                                     stars={ex.stars_per_duration}
-                                    onPress={() => handleComplete(ex)}
+                                    onPress={() => openCompletionModal(ex)}
                                     onLongPress={() => handleLongPress(ex)}
                                 />
                             ))}
@@ -261,6 +302,80 @@ export default function ExercisesScreen() {
                                     onPress={handleSaveExercise}
                                 >
                                     <Text style={styles.modalButtonText}>Tallenna</Text>
+                                </TouchableOpacity>
+                            </View>
+                        </View>
+                    </View>
+                </Modal>
+
+                <Modal
+                    animationType="slide"
+                    transparent={true}
+                    visible={completionModalVisible}
+                    onRequestClose={closeCompletionModal}
+                >
+                    <View style={styles.modalOverlay}>
+                        <View style={[styles.modalView, { backgroundColor: colors.surface }]}>
+                            <Text style={[styles.modalTitle, { color: colors.text }]}>Kirjaa harjoitus</Text>
+
+                            {selectedExercise && (
+                                <View style={styles.completionSummary}>
+                                    <Text style={[styles.completionName, { color: colors.text }]}>{selectedExercise.name}</Text>
+                                    <View style={[styles.completionStars, { backgroundColor: isDark ? '#252b3b' : '#f0f2f4' }]}>
+                                        <Text style={[styles.completionStarsText, { color: colors.text }]}>+{selectedExercise.stars_per_duration}</Text>
+                                        <MaterialIcons name="star" size={18} color={colors.accentYellow} />
+                                    </View>
+                                </View>
+                            )}
+
+                            <Text style={[styles.inputLabel, { color: colors.text }]}>Päivä</Text>
+                            <TouchableOpacity
+                                style={[styles.dateTimePickerButton, { borderColor: colors.border, backgroundColor: colors.background }]}
+                                accessibilityRole="button"
+                                accessibilityLabel="Valitse harjoituksen päivä"
+                                onPress={() => setCompletionPickerMode('date')}
+                            >
+                                <MaterialIcons name="event" size={22} color={colors.textSecondary} />
+                                <Text style={[styles.dateTimePickerText, { color: colors.text }]}>
+                                    {formatCompletionDate(completionDateTime)}
+                                </Text>
+                            </TouchableOpacity>
+
+                            <Text style={[styles.inputLabel, { color: colors.text }]}>Aika</Text>
+                            <TouchableOpacity
+                                style={[styles.dateTimePickerButton, { borderColor: colors.border, backgroundColor: colors.background }]}
+                                accessibilityRole="button"
+                                accessibilityLabel="Valitse harjoituksen aika"
+                                onPress={() => setCompletionPickerMode('time')}
+                            >
+                                <MaterialIcons name="schedule" size={22} color={colors.textSecondary} />
+                                <Text style={[styles.dateTimePickerText, { color: colors.text }]}>
+                                    {formatCompletionTime(completionDateTime)}
+                                </Text>
+                            </TouchableOpacity>
+
+                            {completionPickerMode && (
+                                <DateTimePicker
+                                    value={completionDateTime}
+                                    mode={completionPickerMode}
+                                    display={Platform.OS === 'ios' ? 'spinner' : 'default'}
+                                    is24Hour={true}
+                                    onChange={(event, selectedDate) => handleCompletionDateTimeChange(completionPickerMode, event, selectedDate)}
+                                />
+                            )}
+
+                            <View style={styles.modalButtons}>
+                                <TouchableOpacity
+                                    style={[styles.modalButton, { backgroundColor: colors.secondary }]}
+                                    onPress={closeCompletionModal}
+                                >
+                                    <Text style={styles.modalButtonText}>Peruuta</Text>
+                                </TouchableOpacity>
+                                <TouchableOpacity
+                                    style={[styles.modalButton, { backgroundColor: colors.primary }]}
+                                    onPress={handleSaveCompletion}
+                                >
+                                    <Text style={styles.modalButtonText}>Kirjaa</Text>
                                 </TouchableOpacity>
                             </View>
                         </View>
@@ -384,6 +499,53 @@ const styles = StyleSheet.create({
         paddingHorizontal: 10,
         marginBottom: 15,
         fontFamily: StitchTypography.fontFamily,
+    },
+    inputLabel: {
+        fontFamily: StitchTypography.fontFamily,
+        fontSize: StitchTypography.sizes.sm,
+        fontWeight: '700',
+        marginBottom: 8,
+    },
+    dateTimePickerButton: {
+        height: 50,
+        borderWidth: 1,
+        borderRadius: StitchRadius.md,
+        paddingHorizontal: 12,
+        marginBottom: 15,
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 8,
+    },
+    dateTimePickerText: {
+        flex: 1,
+        fontFamily: StitchTypography.fontFamily,
+        fontSize: StitchTypography.sizes.base,
+    },
+    completionSummary: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        gap: 12,
+        marginBottom: 18,
+    },
+    completionName: {
+        flex: 1,
+        fontFamily: StitchTypography.fontFamily,
+        fontSize: StitchTypography.sizes.lg,
+        fontWeight: '700',
+    },
+    completionStars: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 4,
+        borderRadius: StitchRadius.full,
+        paddingHorizontal: 12,
+        paddingVertical: 6,
+    },
+    completionStarsText: {
+        fontFamily: StitchTypography.fontFamily,
+        fontSize: StitchTypography.sizes.sm,
+        fontWeight: '700',
     },
     modalButtons: {
         flexDirection: 'row',
