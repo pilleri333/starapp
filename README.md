@@ -1,258 +1,277 @@
 # StarApp
 
-![StarApp logo](./docs/images/logo.jpg)
+<p align="center">
+  <img src="./docs/images/logo.jpg" alt="StarApp Logo" width="180">
+</p>
 
-## Overview
+<h1 align="center">StarApp</h1>
 
-StarApp is an Android mobile application designed to motivate users to exercise, complete household chores, study, and perform other productive activities by rewarding them with stars.
-
-Earned stars can be redeemed for various rewards, such as treats, screen time, drinks, or any custom rewards defined by the user.
-
-The application is especially suitable for families, children, and anyone who wants to increase motivation for everyday tasks through gamification. All completed activities, earned stars, and redeemed rewards are stored in the application's history for future reference.
-
-![StarApp start](./docs/images/start.jpg)
-
-## Key Features
-
-### Earning Stars
-
-Users can record completed activities and exercises in the application. Star rewards are calculated based on the activity type, duration, and intensity.
-
-#### Example Star Rewards
-
-| Activity               | Reward |
-| ---------------------- | ------ |
-| 15 minutes of regular exercise | ⭐ 1    |
-| 30 minutes of cleaning | ⭐ 2    |
-| 30 minutes of walking | ⭐ 2    |
-| 60 minutes at the gym | ⭐ 4    |
-| 60 minutes of swimming | ⭐ 4    |
-| 30 minutes of intensive walking | ⭐ 4    |
-| 5 minutes of high-intensity exercise | ⭐ 1    |
-| 5 minutes of fencing or boxing | ⭐ 1    |
-| Cleaning a toilet | ⭐ 1    |
-| Grocery shopping | ⭐ 1    |
-| 1 hour of pancake baking | ⭐ 2    |
-
+<p align="center">
+  <strong>Turn everyday tasks into rewarding progress.</strong><br>
+  Earn stars by completing activities and redeem them for rewards that motivate healthy habits and productivity.
+</p>
 
 ---
 
-**Example Activities and Star Rewards**
+# Overview
 
-![StarApp exercises](./docs/images/exercises-choices.jpg)
+StarApp is an Android application designed to motivate users to exercise, study, complete household chores, and perform other productive activities by rewarding them with stars.
 
+Earned stars can be exchanged for rewards such as treats, screen time, drinks, or any custom reward defined by the user.
 
-
-### Redeeming Rewards
-
-Earned stars can be exchanged for rewards. Users can freely create their own rewards and define the star cost for each reward. When a reward is redeemed, the star balance is automatically reduced.
-
-
-
-#### Example Rewards
-
-| Reward    | Cost |
-| --------- | ---- |
-| Small bag of chips | ⭐ 4  |
-| 0.5 L ice cream | ⭐ 2  |
-| 1 L ice cream  | ⭐ 4  |
-| Ice cream cone or popsicle | ⭐ 1  |
-| Energy drink | ⭐ 1  |
-| Soft drink | ⭐ 1  |
-| Sweet bun | ⭐ 1  |
-| Donut | ⭐ 1  |
-| Slice of cake | ⭐ 1  |
-| Muffin   | ⭐ 1  |
-| Pack of cookies | ⭐ 4  |
-| Half pack of cookies| ⭐ 2  |
-| Chocolate bar | ⭐ 1  |
-| Small candy bag | ⭐ 4  |
-| Candy bag | ⭐ 6  |
-| Alcoholic drink | ⭐ 1  |
+The application is ideal for families, children, students, and anyone who wants to build better habits through gamification.
 
 ---
 
-**Example Rewards and Costs**
+# Features
 
-![StarApp rewards view](./docs/images/rewards.jpg)
+## Earn Stars
 
-## Application Usage
+Complete activities and receive stars automatically based on:
 
-### Activity Page
+- Activity type
+- Duration
+- Intensity
 
-On the Activity Page, users can:
+### Example Star Rewards
 
-* Add new activities.
-* Delete existing activities.
-* Select a completed activity.
-* Define the activity duration.
-* Choose the exercise intensity level.
-* Earn stars automatically according to predefined rules.
-* View their current star balance at the top of the page.
+| Activity | Reward |
+|-----------|--------|
+| 15 minutes of exercise | ⭐ 1 |
+| 30 minutes of cleaning | ⭐ 2 |
+| 30 minutes of walking | ⭐ 2 |
+| 60 minutes at the gym | ⭐ 4 |
+| 60 minutes of swimming | ⭐ 4 |
+| 30 minutes of intensive walking | ⭐ 4 |
+| 5 minutes of high-intensity exercise | ⭐ 1 |
+| 5 minutes of fencing or boxing | ⭐ 1 |
+| Grocery shopping | ⭐ 1 |
+| Cleaning a toilet | ⭐ 1 |
+| 1 hour of pancake baking | ⭐ 2 |
 
+### Activity Selection
 
-**Add new activities:**
-![StarApp new exercise](./docs/images/new-exercise.jpg)
+<p align="center">
+  <img src="./docs/images/exercises-choices.jpg" alt="Activity selection" width="320">
+</p>
 
+---
 
-**Example of adding new activities:**
-![StarApp adding new exercises](./docs/images/new-exercise2.jpg)
+## Redeem Rewards
 
+Create your own rewards and define how many stars they cost.
 
-**Example of Earning stars:**
+Redeeming a reward automatically decreases your available star balance.
 
-![StarApp exercise done](./docs/images/exercise-done.jpg)
+### Example Rewards
 
+| Reward | Cost |
+|--------|------|
+| Ice cream cone | ⭐ 1 |
+| Donut | ⭐ 1 |
+| Chocolate bar | ⭐ 1 |
+| Soft drink | ⭐ 1 |
+| Energy drink | ⭐ 1 |
+| Small bag of chips | ⭐ 4 |
+| Pack of cookies | ⭐ 4 |
+| Candy bag | ⭐ 6 |
 
+### Rewards
 
-### Rewards Shop
+<p align="center">
+  <img src="./docs/images/rewards.jpg" alt="Rewards screen" width="320">
+</p>
 
-On the Rewards Shop page, users can:
+---
 
-* Add new rewards.
-* Remove rewards.
-* Browse available rewards.
-* View reward costs in stars.
-* Redeem rewards using earned stars.
-* Track their remaining star balance.
+# Application Walkthrough
 
+## 1. Add Activities
 
-**Add new reward:**
+Create activities that you perform regularly.
 
-![StarApp reward](./docs/images/new-reward.jpg)
+<p align="center">
+  <img src="./docs/images/new-exercise.jpg" alt="Create activity" width="320">
+</p>
 
+---
 
-**Example of to redeem reward:**
+## 2. Manage Activities
 
-![StarApp redeem reward](./docs/images/redeem-reward.jpg)
+Organize your activities and select the one you've completed.
 
+<p align="center">
+  <img src="./docs/images/new-exercise2.jpg" alt="Manage activities" width="320">
+</p>
 
+---
 
-**The star count has decreased by one:**
+## 3. Earn Stars
 
-![StarApp redeemed reward](./docs/images/reward-redeemed.jpg)
+Select the activity, enter its duration, choose the intensity, and receive stars automatically.
 
+<p align="center">
+  <img src="./docs/images/exercise-done.jpg" alt="Earning stars" width="320">
+</p>
 
+---
 
-**Manage Rewards:**
+## 4. Add Rewards
 
-![StarApp Manage Rewards](./docs/images/edit-reward.jpg)
+Create rewards that motivate you.
 
+<p align="center">
+  <img src="./docs/images/new-reward.jpg" alt="Add reward" width="320">
+</p>
 
+---
 
-### History
+## 5. Redeem Rewards
 
-The History section stores:
+Exchange earned stars for rewards.
 
-* All completed activities.
-* Earned stars.
-* Redeemed rewards.
-* Dates and times of all events.
+<p align="center">
+  <img src="./docs/images/redeem-reward.jpg" alt="Redeem reward" width="320">
+</p>
 
-**History View**
+---
 
-![StarApp history](./docs/images/history.jpg)
+## 6. Updated Star Balance
 
+After redemption, your star balance updates automatically.
 
-## New Features
+<p align="center">
+  <img src="./docs/images/reward-redeemed.jpg" alt="Reward redeemed" width="320">
+</p>
 
-StarApp includes date and time management features:
+---
 
-* Activities can be recorded with an exact date and time.
-* Reward redemptions can be timestamped.
-* Historical records can be sorted chronologically.
+## 7. Manage Rewards
 
+Edit or remove rewards whenever you like.
 
-**Example of activities being recorded:**
+<p align="center">
+  <img src="./docs/images/edit-reward.jpg" alt="Manage rewards" width="320">
+</p>
 
-![StarApp time](./docs/images/exercise-timing.jpg)
+---
 
+## 8. View History
 
-**Example of choosing an exact time:**
+Track all completed activities, earned stars, and redeemed rewards.
 
-![StarApp time](./docs/images/time-clock.jpg)
+<p align="center">
+  <img src="./docs/images/history.jpg" alt="History screen" width="320">
+</p>
 
+---
 
-**Example of choosing an exact date:**
+## 9. Record Activity Time
 
-![StarApp date](./docs/images/time-date.jpg)
+Activities can be recorded using the exact completion time.
 
+<p align="center">
+  <img src="./docs/images/exercise-timing.jpg" alt="Activity timestamp" width="320">
+</p>
 
-## End-of-Year Bonus System
+---
 
-StarApp encourages long-term saving and goal setting.
+## 10. Choose Exact Time
 
-If a user has accumulated more than **1,000 unused stars** by the end of the year, they can exchange them for a special grand reward.
+Select the exact time using the built-in clock.
 
-This allows users to choose between spending stars on smaller everyday rewards or saving them for a larger long-term goal.
+<p align="center">
+  <img src="./docs/images/time-clock.jpg" alt="Time picker" width="320">
+</p>
 
+---
 
-## Benefits
+## 11. Choose Exact Date
 
-* Increases motivation for exercise.
-* Encourages completing household chores.
-* Makes achieving goals fun and game-like.
-* Teaches reward management and saving habits.
-* Suitable for children, teenagers, and adults.
-* Provides a clear history of personal progress and activity.
+Select the exact date for activities and rewards.
 
+<p align="center">
+  <img src="./docs/images/time-date.jpg" alt="Date picker" width="320">
+</p>
 
-## Technology
+---
 
-* Android application
-* Local data storage
-* User-specific star tracking
-* Customizable activities and rewards
+# End-of-Year Bonus
 
+Save stars throughout the year.
 
+If you have accumulated **more than 1,000 unused stars**, you can exchange them for a special grand reward.
 
-# Expo app
+This encourages long-term goal setting while still allowing users to spend stars on smaller everyday rewards.
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+---
 
-## Get started
+# Benefits
 
-1. Install dependencies
+- Encourages exercise
+- Motivates household chores
+- Makes studying more engaging
+- Rewards productive habits
+- Encourages saving toward larger goals
+- Suitable for children and adults
+- Maintains a complete activity history
 
-   ```bash
-   npm install
-   ```
+---
 
-2. Start the app
+# Technology
 
-   ```bash
-   npx expo start
-   ```
+- Android
+- React Native
+- Expo
+- Local data storage
+- Custom activities
+- Custom rewards
+- Star tracking
+- Activity history
 
-In the output, you'll find options to open the app in a
+---
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+# Getting Started
 
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
+## Install dependencies
 
 ```bash
-npm run reset-project
+npm install
 ```
 
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
+## Start the application
 
-## Learn more
+```bash
+npx expo start
+```
 
-To learn more about developing your project with Expo, look at the following resources:
+Open the project using:
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+- Android Emulator
+- iOS Simulator
+- Expo Go
+- Development Build
 
-## Join the community
+---
 
-Join our community of developers creating universal apps.
+# Project Structure
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+```text
+app/
+assets/
+components/
+docs/
+hooks/
+```
+
+---
+
+# Contributing
+
+Contributions, suggestions, and pull requests are welcome.
+
+---
+
+# License
+
+MIT License.
